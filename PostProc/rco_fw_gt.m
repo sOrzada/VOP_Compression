@@ -81,7 +81,7 @@ if compression %If we use this function for compression, we are not interested i
 else
     r = real(x'*Sv*x); % This is the actual value of r, which we provide if the function is not used for compression.
 end
-disp(k)
+%disp(k)
 out.ub = tau;  out.gap = gap;  out.y = y;
 end
 
