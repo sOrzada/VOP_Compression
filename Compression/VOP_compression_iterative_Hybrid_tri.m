@@ -140,7 +140,7 @@ end
 try
     block_size_max=options.block_size_max;
 catch
-    block_size_max=10000; %Number of matrices for rQstar calculation
+    block_size_max=100; %Number of matrices for rQstar calculation
 end
 
 try

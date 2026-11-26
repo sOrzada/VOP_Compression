@@ -28,7 +28,7 @@ options.N_vop_switch=50;
 % % other values are provided:
 
 % options.useGPU=false;
-% options.block_size_max=10000;
+% options.block_size_max=100;
 % options.block_size_2=50000;
 % options.numMat4Pageeig=30000;
 % options.numMat4GPU=100000;
