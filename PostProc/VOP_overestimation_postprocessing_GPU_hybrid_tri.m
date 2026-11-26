@@ -64,7 +64,7 @@ end
 try
     algorithm = options.algorithm;
 catch
-    algorithm = 'FW';
+    algorithm = 'fmincon';
 end
 
 try
@@ -152,6 +152,13 @@ switch algorithm
             poolObj.delete
             poolObj=parpool('Threads');
         end
+    case 'lmax_diff_fw'
+        if isempty(poolObj)
+            poolObj=parpool('Threads');
+        elseif not(isa(poolObj,'parallel.ThreadPool'))
+            poolObj.delete
+            poolObj=parpool('Threads');
+        end    
     otherwise
         if isempty(poolObj)
             poolObj=parpool('Processes');
@@ -225,7 +232,7 @@ V_sub=VOP_start-Sglobal*R; %Take VOPs and reduce to original matrices.
 V_sub_pure=V_sub;   %Save the VOPs without overestimation in this variable, we will need it later.
 Sglobal_new=V_sub*0+Sglobal*(1-R); %Allocate individual overestimation matrices.
 
-mean_matrix=mean(matrices,2); %Mean of all matrices. This will elt us drop more matrices in first step.
+mean_matrix=mean(matrices,2); %Mean of all matrices. This will let us drop more matrices in first step.
 
 N_start=N; %Save number of matrices.
 
@@ -261,10 +268,14 @@ while N>0 %Evaluate all matrices (voxels).
         Sv_current_double=double(mean_matrix);
         %Sv_current_double=double(Sv_current);
         Bsq=reformat_tri(V_sub_double,y); %We reformat this here, so we don't have to do this inside the optimization over and over again.
-        [c_wv_out,~]=fmincon(@(c)optimize_me_tri(V_sub_double,Bsq,Sv_current_double,c,y),c_wv_0,[],[],A,b,lb,ub,[],options);
+        if strcmp(algorithm,'fmincon')
+            [c_wv_out,~]=fmincon(@(c)optimize_me_tri(V_sub_double,Bsq,Sv_current_double,c,y),c_wv_0,[],[],A,b,lb,ub,[],options);
+        else
+            [~,c_wv_out] = run_lmax_diff_fw(double(reformat_tri(Sv_current_double,y)), reformat_tri(V_sub_double,y), false);
+        end
         c_wv=reshape(c_wv_out,[1 num_vops]); %reshape c_wv for easier multiplication with matrices.
         
-        %Here, we do not care whether this matrix is upperbounded. We just
+        %Here, we do not care whether this matrix is upper-bounded. We just
         %want the coefficients to through out as many matrices as possible.
         can_be_upperbounded=1; %...set to 1.
         
@@ -276,6 +287,9 @@ while N>0 %Evaluate all matrices (voxels).
         end
         if strcmp(algorithm, 'FW')
             R = run_rco_fw(reformat_tri(matrices(:,I_eigen(1:N_block)),y), reformat_tri(V_sub_double,y));
+        elseif strcmp(algorithm,'lmax_diff_fw')
+            [R,~] = run_lmax_diff_fw(double(reformat_tri(matrices(:,I_eigen(1:N_block)),y)), reformat_tri(V_sub_double,y), true);
+            R=R+1; % need to conform to the two other outputs.
         else
             [R, ~] = rQstar(reformat_tri(matrices(:,I_eigen(1:N_block)),y), reformat_tri(V_sub_double,y), true,[]);
         end
@@ -308,31 +322,36 @@ while N>0 %Evaluate all matrices (voxels).
         % c_wv_0=ones(1,num_vops)'/num_vops; %Starting values
         % lb=zeros(num_vops,1); %Upper bound for c_wv
         % ub=ones(num_vops,1); %lower bound for c_wv
-        V_sub_double=double(V_sub_pure); %Here we use the sub volume WITHOUT overestimation, so that we get a result with minimum total overstimation
+        V_sub_double=double(V_sub_pure); %Here we use the sub volume WITHOUT overestimation, so that we get a result with minimum total overestimation
         Sv_current_double=double(Sv_current);
-        if use_global_opt==0 %fmincon with one start value
+        if strcmp(algorithm,'fmincon') %fmincon with one start value
             options = optimoptions('fmincon','UseParallel',use_parallel,'Algorithm','sqp','display','off','SpecifyObjectiveGradient', true);
             %options.StepTolerance=1e-3; %SOR 23.02.2024
             %options
             Bsq=reformat_tri(V_sub_double,y); %We reformat this here, so we don't have to do this inside the optimization over and over again.
             [c_wv_out,~]=fmincon(@(c)optimize_me_tri(V_sub_double,Bsq,Sv_current_double,c,y),c_wv_0,[],[],A,b,lb,ub,[],options);
-            c_wv=reshape(c_wv_out,[1 num_vops]); %reshape vor easier multiplication with matrices.
+            c_wv=reshape(c_wv_out,[1 num_vops]); %reshape for easier multiplication with matrices.
+        else %FW-solver.
+            [~,c_wv_out] = run_lmax_diff_fw(double(reformat_tri(Sv_current_double,y)), reformat_tri(V_sub_double,y), false);
+            %size(c_wv_out)
+            c_wv=reshape(c_wv_out,[1 num_vops]); %reshape for easier multiplication with matrices.
+            
         end
         
         %In the next step, we calculate what we have to add to the VOPs in
         %order to dominate Sv_current.
-        c_wv=c_wv/sum(c_wv); %normalue c_wv (might be unnecessary, but doesn't cost us much.)
+        c_wv=c_wv/sum(c_wv); %normalize c_wv (might be unnecessary, but doesn't cost us much.)
         %Update Sglobal, so that Sv_current is dominated.
-        for axx=1:1 %Could be run several times to avoid numerical error, but no problems have occured during my tests.
+        for axx=1:1 %Could be run several times to avoid numerical error, but no problems have occurred during my tests.
             P1_pre=sum(V_sub_pure.*(c_wv/sum(c_wv)),2); %weight sub volume with coefficients.
             [V,E]=eig(reformat_tri(P1_pre-Sv_current,y));
             E=real(E); %E should be real. It mostly isn't due to numerical error
             E_plus=E;
-            E_plus((E<0))=0; %Caculate E+
+            E_plus((E<0))=0; %Calculate E+
             E_minus=E_plus-E; %Calculate E-
             Z=V*E_minus*V'; %Calculate the Z-matrix so that the matrix we are looking at is dominated
             Z=format_sq2tri((Z+Z')/2); %Make sure Z is symmetric (due to numerical error it mostly isn't.)
-            for kx=1:num_vops %calculate the additonal overestimation for each VOP.
+            for kx=1:num_vops %calculate the additional overestimation for each VOP.
                 [V,E]=eig(reformat_tri(Sglobal_new(:,kx)-Z*((c_wv(:,kx)^exponent_cwv)/sum(c_wv.^(exponent_cwv+1))),y)); %here we weight each VOP according to its coefficient.
                 E=real(E); %E should be real. It mostly isn't due to numerical error
                 E_plus=E;
@@ -362,7 +381,7 @@ while N>0 %Evaluate all matrices (voxels).
     end
     
     %Check for matrices that are dominated by the previous result. Saves a
-    %lot of calculateion time, because we do not have to do the fmincon
+    %lot of calculation time, because we do not have to do the fmincon
     %optimization again.
     P_pre2=sum(V_sub.*(c_wv/sum(c_wv)),2);
     

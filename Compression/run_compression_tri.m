@@ -18,9 +18,9 @@ divider_Step = (0.5)^(1/3);  % After each iteration, the overestimation is multi
 % Example for options:
 options=[];
 options.name_save='Test_Compression';
-options.max_number_VOPs=200;
+options.max_number_VOPs=250;
 options.max_iter=10;
-options.algorithm = 'FW'; %'FW' is Frank-Wolfe algorithm, fast and globally optimal. Use 'fmincon' for legacy solver.
+options.algorithm = 'lmax_diff_fw'; %'lmax_diff_fw' is Frank-Wolfe algorithm on Lee's criterion, fast and globally optimal. Use 'fmincon' for legacy solver. Use "FW" for Frank-Wolfe solver on Vincents Criterion.
 options.N_vop_switch=50;
 % options.continueFile='VOP_SOR_Example_8ch_0.2.mat';
 

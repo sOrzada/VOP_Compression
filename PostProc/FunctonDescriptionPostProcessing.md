@@ -33,7 +33,7 @@ There are many options to influence the behavior of the algorithm. For standard 
 | Name | Function  |
 | --- | --- |
 | ` name_save  ` | Character array with the name in which the post processed VOPs are saved. Will be saved under the name \[`'PP_' name_save]`. Default is `filename_in`.  |
-| ` algorithm  ` | Name of the algorithm for the CO criterion. `'FW'` (default) is Frank-Wolfe algorithm (very fast). Use `'fmincon'` for legacy algorithm.|
+| ` algorithm  ` | Name of the algorithm for the CO criterion. `'fmincon'` (default) is legacy. Use `'lmax_diff_fw'` for experimental very fast algorithm.|
 | ` use_GPU  ` | Default is `FALSE`. If set to `TRUE` the algorithm will use the GPU only at the beginning for a short time. If your GPU is not supported, the algorithm will revert to performing the specific calculation on CPU. There is hardly a difference in total time for the algorithm whether you use GPU or CPU.  |
 | ` numMat4GPU  ` | Number of matrices that are transferred to GPU in a batch. Default is 1e5.  |
 | ` numMat4Pageeig  ` | Number of matrices that are transferred to pageeig function in a batch. Default is 10,000. Like the GPU calculation, this is only done once at the beginning of the algorithm and only takes a very small fraction of the total calculation time.  |

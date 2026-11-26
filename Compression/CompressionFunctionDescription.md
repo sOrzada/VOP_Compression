@@ -36,7 +36,7 @@ There are many options to influence the behavior of the algorithm. The following
 | Name | Function |
 | --- | --- |
 | ` name_save  ` | Name for the save file(s) which will contain the results from the compression. There will be one file for each iteration, each containing a complete set of VOPs. Default is \['`VOP_SOR_`'`   filename_in] `  |
-| ` algorithm  ` | Name of the algorithm for the CO criterion. `'FW'` (default) is Frank-Wolfe algorithm (very fast). Use `'fmincon'` for legacy algorithm.|
+| ` algorithm  ` | Name of the algorithm for the CO criterion. `'lmax_diff_fw'` (default) is Frank-Wolfe algorithm on Lee's criterion (very fast). Use `'fmincon'` for legacy algorithm.|
 | ` max_iter  ` | Maximum number of iterations. Default is 3.  |
 | ` max_number_VOPs  ` | Maximum number of VOPs. Default is 60. The algorithm will try to achieve exactly this number of VOPs by adjusting the reduction factor in in the last iteration(s).  |
 | ` useGPU  ` | Default is `FALSE`. Set to `TRUE` if you want to use your GPU. If no usable GPU is detected, the algorithm reverts to `FALSE`. The GPU is only used for the speed enhancement of the CC criterion as proposed by Kuehne et al. (4). If no GPU is used, the speed enhancement uses `pageeig` on CPU, which is also very fast.  |
