@@ -5,7 +5,7 @@
 % Example for options for post processing algorithm:
 options=[];
 options.use_GPU=false;
-options.N_block=400;
+options.N_block=10;
 options.numMat4GPU=100000;
 options.numMat4Pageeig=10000;
 options.sort_order='ascend';
@@ -38,7 +38,7 @@ for a=1:num_files
     end
     [~,name,~]=fileparts(filename);
     Nch=size(Sglobal);
-    options.name_save=[name '_fw'];
+    options.name_save=name;
     VOP_start=VOP;
 
     [VOP,Sglobal_new]=VOP_overestimation_postprocessing_GPU_hybrid_tri(filename_in,VOP_start,Sglobal,options);

@@ -28,10 +28,6 @@ function [G, y, out] = lmax_diff_fw(Sv, A, tol, maxit, y0, compress)
         [U,E] = eig(M);
         [G,i] = max(real(diag(E)));
         x  = U(:,i);                         % unit-norm top eigenvector
-        % q  = zeros(m,1);
-        % for w = 1:m
-        %     q(w) = real(x'*A3(:,:,w)*x);
-        % end
         q = squeeze(real(pagemtimes(pagemtimes(x',A3),x)));
         
         gap = max(q) - y'*q;                 % FW gap (valid even at crossings)

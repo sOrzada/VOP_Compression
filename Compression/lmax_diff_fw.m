@@ -6,7 +6,7 @@ function [G, y, out] = lmax_diff_fw(Sv, A, tol, maxit, y0, compress)
     if nargin<3 || isempty(tol),   tol=1e-12;  end
     if nargin<4 || isempty(maxit), maxit=5000; end
     if nargin<5, y0=[]; end
-    
+    options = optimset('TolX',1e-6,'Display','off');
     m = numel(A);  Nc = size(Sv,1);
     Sv = (Sv+Sv')/2;
     A3 = zeros(Nc,Nc,m);
@@ -44,7 +44,7 @@ function [G, y, out] = lmax_diff_fw(Sv, A, tol, maxit, y0, compress)
         [~,ws] = max(q);
         dA = A3(:,:,ws) - Ay;
         a  = fminbnd(@(al) max(real(eig(M - al*dA))), 0, 1, ...
-                     optimset('TolX',1e-6,'Display','off'));
+                     options);
         y  = (1-a)*y;
         y(ws) = y(ws) + a;
     end

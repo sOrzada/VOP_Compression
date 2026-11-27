@@ -23,11 +23,11 @@ else %If we care about y, we just provide a single matrix.
     if compress
         [R, y, ~] = lmax_diff_fw(matrices, Qvop_cell, 5e-4, 500, [], compress);
     else
-        y=rand(Nvop,1);
-        [R, y, ~] = lmax_diff_fw(matrices, Qvop_cell, 1e-10, 2000, y, compress);
-
+        [R, y, ~] = lmax_diff_fw(matrices, Qvop_cell, 1e-10, 2000, [], compress);
     end
 end
+
+% The following lines could improve the overestimation by distributing the wheigths to fewer VOPs. Very experimental...
 %if not(compress) && Nmat == 1
 % y0_fw = coefficients from the full FW run
 %    c = y;  best = inf;

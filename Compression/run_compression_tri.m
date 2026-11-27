@@ -11,15 +11,14 @@
 % the positions of the VOPs in the original full set.
 
 %%%% User Defined Variables %%%%%
-%filename_in='V_full.mat'; %Filename of matrices in triangular format.
-filename_in='C:\Matlab\VOPs\VOP_SOR\Test_set_single_100k.mat'; %Filename of matrices in triangular format.
+filename_in='V_full.mat'; %Filename of matrices in triangular format.
 
 start_Overestimation = 10;   % Overestimation for first iteration in (%) of SAR_wc
 divider_Step = (0.5)^(1/3);  % After each iteration, the overestimation is multiplied with this factor
 
 % Example for options:
 options=[];
-options.name_save='100k';
+options.name_save='Test';
 options.max_number_VOPs=250;
 options.max_iter=10;
 options.algorithm = 'lmax_diff_fw'; %'lmax_diff_fw' is Frank-Wolfe algorithm on Lee's criterion, fast and globally optimal. Use 'fmincon' for legacy solver. Use "FW" for Frank-Wolfe solver on Vincents Criterion.
