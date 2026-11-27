@@ -16,7 +16,7 @@ if Nmat > 1 % We only apply lots of matrices when we don't care about y
         if compress
             [R(a), ~, ~] = lmax_diff_fw(matrices(:,:,a), Qvop_cell, 1e-3, 250, [], compress);
         else
-            [R(a), ~, ~] = lmax_diff_fw(matrices(:,:,a), Qvop_cell, 5e-4, 1000, [], compress);
+            [R(a), ~, ~] = lmax_diff_fw(matrices(:,:,a), Qvop_cell, 5e-12, 1000, [], compress);
         end
     end
 else %If we care about y, we just provide a single matrix.
@@ -24,11 +24,20 @@ else %If we care about y, we just provide a single matrix.
         [R, y, ~] = lmax_diff_fw(matrices, Qvop_cell, 5e-4, 500, [], compress);
     else
         y=rand(Nvop,1);
-        [R, y, ~] = lmax_diff_fw(matrices, Qvop_cell, 5e-4, 250, y, compress);
+        [R, y, ~] = lmax_diff_fw(matrices, Qvop_cell, 1e-10, 2000, y, compress);
 
     end
 end
-
-
+%if not(compress) && Nmat == 1
+% y0_fw = coefficients from the full FW run
+%    c = y;  best = inf;
+%    for k = 2:min(12,m)
+%        [~,ord] = sort(c,'descend');  supp = ord(1:k);
+%        [Gk, yk, ~] = lmax_diff_fw(matrices, Q{supp}, tol, 300);   % re-solve on the face
+%        inj = Gk / norm(yk)^2;                               % = total injected into M_w
+%        if inj < best, best = inj; c = zeros(1,m); c(supp) = yk; end
+%    end
+%    y=c;
+%end
 
 return

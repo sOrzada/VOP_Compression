@@ -18,7 +18,8 @@ for a = 1:N_test
     SAR_VOP(a)=max(real(pagemtimes(pagemtimes(x',VOP),x)));
     SAR_full(a)=max(real(pagemtimes(pagemtimes(x',matrices),x)));
 end
-
+meanError = median(SAR_VOP./SAR_full);
+disp(['Median Error: ' num2str(meanError)])
 figure(2)
 scatter(SAR_full,SAR_VOP,'.')
 hold on

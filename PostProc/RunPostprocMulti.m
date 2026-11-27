@@ -9,8 +9,8 @@ options.N_block=400;
 options.numMat4GPU=100000;
 options.numMat4Pageeig=10000;
 options.sort_order='ascend';
-%options.algorithm = 'lmax_diff_fw';
-options.algorithm = 'fmincon';
+options.algorithm = 'lmax_diff_fw';
+%options.algorithm = 'fmincon';
 % options.name is set in the loop below.
 % There are more options. Please refer to the function for more
 % information.
@@ -38,7 +38,7 @@ for a=1:num_files
     end
     [~,name,~]=fileparts(filename);
     Nch=size(Sglobal);
-    options.name_save=name;
+    options.name_save=[name '_fw'];
     VOP_start=VOP;
 
     [VOP,Sglobal_new]=VOP_overestimation_postprocessing_GPU_hybrid_tri(filename_in,VOP_start,Sglobal,options);

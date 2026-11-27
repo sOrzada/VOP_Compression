@@ -60,5 +60,4 @@ function [G, y, out] = lmax_diff_fw(Sv, A, tol, maxit, y0, compress)
     if compress
         G=descision;
     end
-    
 end

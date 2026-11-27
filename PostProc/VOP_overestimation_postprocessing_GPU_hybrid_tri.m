@@ -64,7 +64,7 @@ end
 try
     algorithm = options.algorithm;
 catch
-    algorithm = 'fmincon';
+    algorithm = 'lmax_diff_fw';
 end
 
 try
@@ -292,9 +292,11 @@ while N>0 %Evaluate all matrices (voxels).
             R=R+1; % need to conform to the two other outputs.
         else
             [R, ~] = rQstar(reformat_tri(matrices(:,I_eigen(1:N_block)),y), reformat_tri(V_sub_double,y), true,[]);
+            disp('rQstar')
         end
         
-
+        num_dropped = numel(I_eigen(R<1))/N_block*100;
+        disp(['Dropped ' num2str(num_dropped) ' %.'])
         I_eigen(R<1)=[];
         N=numel(I_eigen);
         %X(R<1)=[];
@@ -331,11 +333,12 @@ while N>0 %Evaluate all matrices (voxels).
             Bsq=reformat_tri(V_sub_double,y); %We reformat this here, so we don't have to do this inside the optimization over and over again.
             [c_wv_out,~]=fmincon(@(c)optimize_me_tri(V_sub_double,Bsq,Sv_current_double,c,y),c_wv_0,[],[],A,b,lb,ub,[],options);
             c_wv=reshape(c_wv_out,[1 num_vops]); %reshape for easier multiplication with matrices.
+            disp('fmincon')
         else %FW-solver.
-            [~,c_wv_out] = run_lmax_diff_fw(double(reformat_tri(Sv_current_double,y)), reformat_tri(V_sub_double,y), false);
-            %size(c_wv_out)
+            [~,c_wv_out] = run_lmax_diff_fw(double(reformat_tri(Sv_current_double,y)), reformat_tri(V_sub_double,y), false); %Use to warm-start fmincon.
+            %c_wv=reshape(c_wv_out,[1 num_vops]); %reshape for easier multiplication with matrices.
+            %[c_wv_out,~]=fmincon(@(c)optimize_me_tri(V_sub_double,Bsq,Sv_current_double,c,y),c_wv_out,[],[],A,b,lb,ub,[],options);
             c_wv=reshape(c_wv_out,[1 num_vops]); %reshape for easier multiplication with matrices.
-            
         end
         
         %In the next step, we calculate what we have to add to the VOPs in
