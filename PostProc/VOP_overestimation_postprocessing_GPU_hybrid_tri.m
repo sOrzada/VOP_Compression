@@ -159,7 +159,7 @@ switch algorithm
             poolObj.delete
             poolObj=parpool('Threads');
         end
-    case 'lmax_diff_cp' && not(isMATLABReleaseOlderThan("R2026b")) % linprog only works in threadbased pool if R2026 or newer.
+    case 'lmax_diff_cp' & not(isMATLABReleaseOlderThan("R2026b")) % linprog only works in threadbased pool if R2026 or newer.
         if isempty(poolObj)
             poolObj=parpool('Threads');
         elseif not(isa(poolObj,'parallel.ThreadPool'))
