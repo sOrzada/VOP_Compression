@@ -81,7 +81,7 @@ end
 try
     algorithm = options.algorithm;
 catch
-    algorithm = 'lmax_diff_fw'; %Frank-Wolfe should be standard as it is faster and globally optimal.
+    algorithm = 'lmax_diff_cp'; %Kelley's cutting plane should be standard as it is faster and globally optimal.
 end
 
 try
@@ -191,6 +191,13 @@ switch algorithm
         elseif not(isa(poolObj,'parallel.ThreadPool'))
             poolObj.delete
             poolObj=parpool('Threads');
+        end
+    case 'lmax_diff_cp'
+        if isempty(poolObj)
+                poolObj=parpool('Threads');
+        elseif not(isa(poolObj,'parallel.ThreadPool'))
+                poolObj.delete
+                poolObj=parpool('Threads');
         end
     otherwise
         if isempty(poolObj)
@@ -355,8 +362,11 @@ while (num_vops<max_num_VOPs) && (iteration_step<=max_iter)
             Bsq=reformat_tri(V_sub_double,y); %We reformat this here, so we only have to do it once and not over and over again within the optimization.
             if strcmp(algorithm,'fmincon')
                 [c_wv_out,feval,exitflag,~]=fmincon(@(c)optimize_me_tri(V_sub_double,Bsq,Sv_current_double,c,y),c_wv_0,[],[],A,b,lb,ub,[],options);
-            else
+            elseif strcmp(algorithm,'lmax_diff_fw') || strcmp(algorithm,'FW')
                 [feval,c_wv_out] = run_lmax_diff_fw(reformat_tri(Sv_current_double,y), Bsq, true);
+                exitflag=1;
+            else
+                [feval,c_wv_out] = run_lmax_diff_cp(reformat_tri(Sv_current_double,y), Bsq, true);
                 exitflag=1;
             end
             c_wv=reshape(c_wv_out,[1 num_vops]); %reshape c_wv for easier multiplication with matrices.
@@ -465,6 +475,9 @@ while (num_vops<max_num_VOPs) && (iteration_step<=max_iter)
             elseif strcmp(algorithm,'lmax_diff_fw')
                 [R,~] = run_lmax_diff_fw(double(reformat_tri(matrices(:,I_eigen(1:block_size_current)),y)), double(V_sub_square), true);
                 R=R+1; %need to shift the value to conform with rco.
+            elseif strcmp(algorithm,'lmax_diff_cp')
+                [R,~] = run_lmax_diff_cp(double(reformat_tri(matrices(:,I_eigen(1:block_size_current)),y)), double(V_sub_square), true);
+                R=R+1; %need to shift the value to conform with rco.
             else
                 [R, X_temp] = rQstar(double(reformat_tri(matrices(:,I_eigen(1:block_size_current))/SAR_wc,y)), double(V_sub_square/SAR_wc), true, X(:,I_eigen(1:block_size_current)));
                 X(:,I_eigen(1:block_size_current))=X_temp;
@@ -494,6 +507,9 @@ while (num_vops<max_num_VOPs) && (iteration_step<=max_iter)
                     R = run_rco_fw(double(reformat_tri(matrices(:,I_eigen(check2_Steps(a):check2_Steps(a+1))),y)), double(V_sub_square));
                 elseif strcmp(algorithm,'lmax_diff_fw')
                     [R,~] = run_lmax_diff_fw(double(reformat_tri(matrices(:,I_eigen(check2_Steps(a):check2_Steps(a+1))),y)), double(V_sub_square), true);
+                    R=R+1; %need to shift the value to conform with rco.
+                elseif strcmp(algorithm,'lmax_diff_cp')
+                    [R,~] = run_lmax_diff_cp(double(reformat_tri(matrices(:,I_eigen(check2_Steps(a):check2_Steps(a+1))),y)), double(V_sub_square), true);
                     R=R+1; %need to shift the value to conform with rco.
                 else
                     [R, X_temp] = rQstar(double(reformat_tri(matrices(:,I_eigen(check2_Steps(a):check2_Steps(a+1)))/SAR_wc,y)), double(V_sub_square/SAR_wc), true, X(:,I_eigen(check2_Steps(a):check2_Steps(a+1))));

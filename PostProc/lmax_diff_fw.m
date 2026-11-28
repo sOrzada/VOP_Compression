@@ -3,7 +3,7 @@ function [G, y, out] = lmax_diff_fw(Sv, A, tol, maxit, y0, compress)
     % Certified at every iterate:  G(y) - G* <= out.gap
     % By Stephan Orzada @ DKFZ developed with GLM 5.3
 
-    if nargin<3 || isempty(tol),   tol=1e-12;  end
+    if nargin<3 || isempty(tol),   tol=1e-6;  end
     if nargin<4 || isempty(maxit), maxit=5000; end
     if nargin<5, y0=[]; end
     
@@ -52,8 +52,11 @@ function [G, y, out] = lmax_diff_fw(Sv, A, tol, maxit, y0, compress)
     end
     Ay = reshape(A2*y, Nc, Nc);
     out.G = max(real(eig(((Sv-Ay)+(Sv-Ay)')/2)));
-    out.gap = gap;  out.y = y;
+    out.gap = gap;  
+    out.y = y;
     if compress
         G=descision;
+    else
+        disp(gap)
     end
 end

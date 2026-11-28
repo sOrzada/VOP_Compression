@@ -20,7 +20,7 @@ for a = 1:N_test
 end
 meanError = median(SAR_VOP./SAR_full);
 disp(['Median Error: ' num2str(meanError)])
-figure(2)
+figure(1)
 scatter(SAR_full,SAR_VOP,'.')
 hold on
 plot([0, SARwc],[0, SARwc])

@@ -64,7 +64,7 @@ end
 try
     algorithm = options.algorithm;
 catch
-    algorithm = 'lmax_diff_fw';
+    algorithm = 'lmax_diff_cp'; %Kelley's cutting plane.
 end
 
 try
@@ -158,7 +158,14 @@ switch algorithm
         elseif not(isa(poolObj,'parallel.ThreadPool'))
             poolObj.delete
             poolObj=parpool('Threads');
-        end    
+        end
+    case 'lmax_diff_cp'
+        if isempty(poolObj)
+            poolObj=parpool('Threads');
+        elseif not(isa(poolObj,'parallel.ThreadPool'))
+            poolObj.delete
+            poolObj=parpool('Threads');
+        end        
     otherwise
         if isempty(poolObj)
             poolObj=parpool('Processes');
@@ -270,8 +277,10 @@ while N>0 %Evaluate all matrices (voxels).
         Bsq=reformat_tri(V_sub_double,y); %We reformat this here, so we don't have to do this inside the optimization over and over again.
         if strcmp(algorithm,'fmincon')
             [c_wv_out,~]=fmincon(@(c)optimize_me_tri(V_sub_double,Bsq,Sv_current_double,c,y),c_wv_0,[],[],A,b,lb,ub,[],options);
+        elseif strcmp(algorithm,'lmax_diff_fw')
+            [~,c_wv_out] = run_lmax_diff_fw(double(reformat_tri(Sv_current_double,y)), reformat_tri(V_sub_double,y),[], false);
         else
-            [~,c_wv_out] = run_lmax_diff_fw(double(reformat_tri(Sv_current_double,y)), reformat_tri(V_sub_double,y), false);
+            [~,c_wv_out] = run_lmax_diff_cp(double(reformat_tri(Sv_current_double,y)), reformat_tri(V_sub_double,y),[], false);
         end
         c_wv=reshape(c_wv_out,[1 num_vops]); %reshape c_wv for easier multiplication with matrices.
         
@@ -288,8 +297,23 @@ while N>0 %Evaluate all matrices (voxels).
         if strcmp(algorithm, 'FW')
             R = run_rco_fw(reformat_tri(matrices(:,I_eigen(1:N_block)),y), reformat_tri(V_sub_double,y));
         elseif strcmp(algorithm,'lmax_diff_fw')
-            [R,~] = run_lmax_diff_fw(double(reformat_tri(matrices(:,I_eigen(1:N_block)),y)), reformat_tri(V_sub_double,y), true);
+            [R,c_wv_out] = run_lmax_diff_fw(double(reformat_tri(matrices(:,I_eigen(1:N_block)),y)), reformat_tri(V_sub_double,y),[], true);
             R=R+1; % need to conform to the two other outputs.
+            c_wv_out=c_wv_out(:,R>=1);
+            if (isempty(c_wv_out))
+                c_wv_0=ones(1,num_vops)'/num_vops;
+            else
+                c_wv_0 = c_wv_out(:,1); % Warmstart for next step.
+            end
+        elseif strcmp(algorithm,'lmax_diff_cp')
+            [R,c_wv_out] = run_lmax_diff_cp(double(reformat_tri(matrices(:,I_eigen(1:N_block)),y)), reformat_tri(V_sub_double,y),[], true);
+            R=R+1; % need to conform to the two other outputs.
+            c_wv_out=c_wv_out(:,R>=1);
+            if (isempty(c_wv_out))
+                c_wv_0=ones(1,num_vops)'/num_vops;
+            else
+                c_wv_0 = c_wv_out(:,1); % Warmstart for next step.
+            end
         else
             [R, ~] = rQstar(reformat_tri(matrices(:,I_eigen(1:N_block)),y), reformat_tri(V_sub_double,y), true,[]);
             disp('rQstar')
@@ -334,10 +358,11 @@ while N>0 %Evaluate all matrices (voxels).
             [c_wv_out,~]=fmincon(@(c)optimize_me_tri(V_sub_double,Bsq,Sv_current_double,c,y),c_wv_0,[],[],A,b,lb,ub,[],options);
             c_wv=reshape(c_wv_out,[1 num_vops]); %reshape for easier multiplication with matrices.
             disp('fmincon')
+        elseif strcmp(algorithm,'lmax_diff_cp')
+            [~,c_wv_out] = run_lmax_diff_cp(double(reformat_tri(Sv_current_double,y)), reformat_tri(V_sub_double,y), c_wv_0, false); 
+            c_wv=reshape(c_wv_out,[1 num_vops]); %reshape for easier multiplication with matrices.
         else %FW-solver.
-            [~,c_wv_out] = run_lmax_diff_fw(double(reformat_tri(Sv_current_double,y)), reformat_tri(V_sub_double,y), false); %Use to warm-start fmincon.
-            %c_wv=reshape(c_wv_out,[1 num_vops]); %reshape for easier multiplication with matrices.
-            %[c_wv_out,~]=fmincon(@(c)optimize_me_tri(V_sub_double,Bsq,Sv_current_double,c,y),c_wv_out,[],[],A,b,lb,ub,[],options);
+            [~,c_wv_out] = run_lmax_diff_fw(double(reformat_tri(Sv_current_double,y)), reformat_tri(V_sub_double,y), c_wv_0, false); 
             c_wv=reshape(c_wv_out,[1 num_vops]); %reshape for easier multiplication with matrices.
         end
         

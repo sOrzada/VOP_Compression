@@ -9,7 +9,7 @@ options.N_block=10;
 options.numMat4GPU=100000;
 options.numMat4Pageeig=10000;
 options.sort_order='ascend';
-options.algorithm = 'lmax_diff_fw';
+options.algorithm = 'lmax_diff_cp'; %'lmax_diff_cp' uses Kelley's cutting-plane method on Lee's criterion, fast and globally optimal.
 %options.algorithm = 'fmincon';
 % options.name is set in the loop below.
 % There are more options. Please refer to the function for more

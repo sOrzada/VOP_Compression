@@ -21,7 +21,7 @@ options=[];
 options.name_save='Test';
 options.max_number_VOPs=250;
 options.max_iter=10;
-options.algorithm = 'lmax_diff_fw'; %'lmax_diff_fw' is Frank-Wolfe algorithm on Lee's criterion, fast and globally optimal. Use 'fmincon' for legacy solver. Use "FW" for Frank-Wolfe solver on Vincents Criterion.
+options.algorithm = 'lmax_diff_cp'; %'lmax_diff_cp' uses Kelley's cutting-plane method on Lee's criterion, fast and globally optimal. Use 'fmincon' for legacy solver. Use "FW" for Frank-Wolfe solver on Vincents Criterion.
 options.N_vop_switch=10;
 % options.continueFile='VOP_SOR_Example_8ch_0.2.mat';
 
