@@ -11,16 +11,16 @@
 % the positions of the VOPs in the original full set.
 
 %%%% User Defined Variables %%%%%
-filename_in='V_full.mat'; %Filename of matrices in triangular format.
+filename_in='V_full.mat'; %Filename of matrices in triangular or rectangular format.
 
-start_Overestimation = 10;   % Overestimation for first iteration in (%) of SAR_wc
+start_Overestimation = 40;   % Overestimation for first iteration in (%) of SAR_wc
 divider_Step = (0.5)^(1/3);  % After each iteration, the overestimation is multiplied with this factor
 
 % Example for options:
 options=[];
 options.name_save='Test';
-options.max_number_VOPs=250;
-options.max_iter=10;
+options.max_number_VOPs=500;
+options.max_iter=30;
 options.algorithm = 'lmax_diff_cp'; %'lmax_diff_cp' uses Kelley's cutting-plane method on Lee's criterion, fast and globally optimal. Use 'fmincon' for legacy solver. Use "FW" for Frank-Wolfe solver on Vincents Criterion.
 options.N_vop_switch=10;
 % options.continueFile='VOP_SOR_Example_8ch_0.2.mat';
