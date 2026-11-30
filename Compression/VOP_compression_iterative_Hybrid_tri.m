@@ -177,22 +177,22 @@ end
 % We need to make sure that the right type of parallel pool is used that
 % supports the algorithm.
 poolObj = gcp('nocreate');
-switch algorithm
-    case 'FW'
+switch true
+    case strcmp(algorithm,'FW')
         if isempty(poolObj)
             poolObj=parpool('Threads');
         elseif not(isa(poolObj,'parallel.ThreadPool'))
             poolObj.delete
             poolObj=parpool('Threads');
         end
-    case 'lmax_diff_fw'
+    case strcmp(algorithm,'lmax_diff_fw')
         if isempty(poolObj)
             poolObj=parpool('Threads');
         elseif not(isa(poolObj,'parallel.ThreadPool'))
             poolObj.delete
             poolObj=parpool('Threads');
         end
-    case 'lmax_diff_cp' & not(isMATLABReleaseOlderThan("R2026b")) % linprog only works in threadbased pool if R2026 or newer.
+    case strcmp(algorithm,'lmax_diff_cp') & not(isMATLABReleaseOlderThan("R2026b")) % linprog only works in threadbased pool if R2026 or newer.
         if isempty(poolObj)
                 poolObj=parpool('Threads');
         elseif not(isa(poolObj,'parallel.ThreadPool'))
