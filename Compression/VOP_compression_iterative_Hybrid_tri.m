@@ -503,6 +503,7 @@ while (num_vops<max_num_VOPs) && (iteration_step<=max_iter)
             check2_Steps=[1:block_size_2:N N];
             delete_pos=false(N,1);
             for a=1:numel(check2_Steps)-1
+                disp(['Starting block ' num2str(a) ' of ' num2str(numel(check2_Steps)-1) '...'])
                 if strcmp(algorithm,'FW')
                     R = run_rco_fw(double(reformat_tri(matrices(:,I_eigen(check2_Steps(a):check2_Steps(a+1))),y)), double(V_sub_square));
                 elseif strcmp(algorithm,'lmax_diff_fw')
