@@ -20,7 +20,7 @@ function [G, y, out] = lmax_diff_cp(Sv, A, tol, maxit, pool, compress)
     Aeq = [ones(1,m), 0];  
     beq = 1;
     lb = [zeros(m,1); -inf];
-    opt = optimoptions('linprog','Display','off');
+    opt = optimoptions('linprog','Display','off','Algorithm','dual-simplex-highs');
     LP = -inf;  G = inf;
     for k = 1:maxit
         z = linprog(f, [-Q, -ones(size(Q,1),1)], -c, Aeq, beq, lb, [], opt);
@@ -55,10 +55,8 @@ end
     function [Q, c, X, G] = cuts(y, Sv, A3, ncut)
     m = size(A3,3);  
     Nc = size(Sv,1);
-    Ay = zeros(Nc);
-    for w = 1:m
-        Ay = Ay + y(w)*A3(:,:,w); 
-    end
+    y_shape = reshape(y,[1 1 numel(y)]);
+    Ay = sum(A3.*y_shape,3);
     M = Sv - Ay;  M = (M+M')/2;
     [U,E] = eig(M);  
     e = real(diag(E));
@@ -71,9 +69,7 @@ end
     for j = 1:numel(idx)
         x = U(:,idx(j));  
         X{j} = x;
-        for w = 1:m
-            Q(j,w) = real(x'*A3(:,:,w)*x); 
-        end
+        Q(j,:) = real(pagemtimes(pagemtimes(x',A3),x));
         c(j) = real(x'*Sv*x);
     end
     end

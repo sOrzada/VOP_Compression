@@ -379,7 +379,7 @@ while N>0 %Evaluate all matrices (voxels).
             E_minus=E_plus-E; %Calculate E-
             Z=V*E_minus*V'; %Calculate the Z-matrix so that the matrix we are looking at is dominated
             Z=format_sq2tri((Z+Z')/2); %Make sure Z is symmetric (due to numerical error it mostly isn't.)
-            for kx=1:num_vops %calculate the additional overestimation for each VOP.
+            parfor kx=1:num_vops %calculate the additional overestimation for each VOP.
                 [V,E]=eig(reformat_tri(Sglobal_new(:,kx)-Z*((c_wv(:,kx)^exponent_cwv)/sum(c_wv.^(exponent_cwv+1))),y)); %here we weight each VOP according to its coefficient.
                 E=real(E); %E should be real. It mostly isn't due to numerical error
                 E_plus=E;

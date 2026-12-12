@@ -5,6 +5,7 @@ function [R,y] = run_lmax_diff_cp(matrices, V_sub, compress)
     Nvop = size(V_sub,3);
     Nmat=size(matrices,3);
     Qvop_cell = cell(Nvop,1); %rco_fw_gt takes VOPs as cell array.
+    prune_switch = 1;
     for a = 1:Nvop
         Qvop_cell{a}=(V_sub(:,:,a));
     end
@@ -16,18 +17,33 @@ function [R,y] = run_lmax_diff_cp(matrices, V_sub, compress)
         parfor a=1:Nmat %This parfor loop can be run in threaded environment
             %[R(a), ~, ~, ~] = rco_fw_gt(matrices(:,:,a), Qvop_cell, true, 5e-4, 500);
             if compress
-                [R(a), y(:,a),~] = lmax_diff_cp(matrices(:,:,a), Qvop_cell, 1e-4, 250, [], true)
+                if Nvop >= prune_switch
+                    [R(a), y(:,a),~] = lmax_diff_cp_prune(matrices(:,:,a), Qvop_cell, 1e-4, 250, [], true);
+                else
+                    [R(a), y(:,a),~] = lmax_diff_cp(matrices(:,:,a), Qvop_cell, 1e-4, 250, [], true);
+                end
             else
-                
-                [R(a), y(:,a), ~] = lmax_diff_cp(matrices(:,:,a), Qvop_cell, 1e-4, 250, [], compress);
+                if Nvop >= prune_switch
+                    [R(a), y(:,a),~] = lmax_diff_cp_prune(matrices(:,:,a), Qvop_cell, 1e-4, 250, [], true);
+                else
+                    [R(a), y(:,a),~] = lmax_diff_cp(matrices(:,:,a), Qvop_cell, 1e-4, 250, [], true);
+                end
             end
         end
     else %If we care about y, we just provide a single matrix.
         if compress
-            [R, y, ~] = lmax_diff_cp(matrices, Qvop_cell, 5e-4, 500, [], compress);
+            if Nvop >= prune_switch
+                [R, y,~] = lmax_diff_cp_prune(matrices, Qvop_cell, 5e-4, 500, [], true);
+            else
+                [R, y,~] = lmax_diff_cp(matrices, Qvop_cell, 5e-4, 500, [], true);
+            end
         else
-            %[R, y, ~] = lmax_diff_fw(matrices, Qvop_cell, 1e-10, 1000, y0, compress);
-            [R, y, ~] = lmax_diff_cp(matrices, Qvop_cell, 1e-4, 300, [], false);
+            if Nvop >= prune_switch
+                [R, y,~] = lmax_diff_cp_prune(matrices, Qvop_cell, 1e-4, 300, [], true);
+            else
+                [R, y,~] = lmax_diff_cp(matrices, Qvop_cell, 1e-4, 300, [], true);
+            end
+            %[R, y, ~] = lmax_diff_cp_prune(matrices, Qvop_cell, 1e-4, 300, [], false);
         end
     end
     

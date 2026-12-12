@@ -223,7 +223,7 @@ end
 
 disp('Loading matrices...')
 load(filename_in,'matrices');
-disp('Loading complete.')
+
 try
     dim_count=ndims(matrices);
     if dim_count==3
@@ -234,7 +234,7 @@ try
 catch
     error('File does not contain a variable named "matrices"!')
 end
-
+disp(['Loading complete. We have ' num2str(N) ' matrices.'])
 
 
 eigenvalues_max=zeros(N,1);
