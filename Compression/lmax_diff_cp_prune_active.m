@@ -9,7 +9,7 @@ function [decision, y, out] = lmax_diff_cp_prune_active(Sv, A3, tol, maxit, maxr
 % variables instead of m+1.  Early exits:
 %   * inner G <= 0  -> dominated (return -1 immediately)
 %   * outer G_lb > 0 -> not dominated (return 10 immediately)
-if nargin<3 || isempty(tol),      tol=1e-9;   end
+if nargin<3 || isempty(tol),      tol=1e-6;   end
 if nargin<4 || isempty(maxit),    maxit=300;  end
 if nargin<5 || isempty(maxrows),  maxrows=400;end
 if nargin<6 || isempty(tol_vop),  tol_vop=1e-4;end
@@ -23,30 +23,68 @@ A3 = (A3 + permute(conj(A3),[2 1 3]))/2;   % Hermitian part, as in original
 
 % Start with a small subset (first init_size VOPs, or random if you prefer)
 S = (1:min(init_size, m)).';          % <-- column vector
+
+% Initialize warm-start variables (empty on first outer iteration)
+y_prev = [];
+Q_prev = [];
+c_prev = [];
+
 for outer = 1:max_outer
-    % ---- 1. Solve CP on the current subset only ----
-    B_sub = reshape(A3(:,:,S), [], numel(S)).';   % |S| x Nc^2
-    [inner_dec, y_sub, out_core] = lmax_cp_core(Sv, B_sub, tol, maxit, maxrows);
+    % ---- 1. Build B_sub for current S ----
+    B_sub = reshape(A3(:,:,S), [], numel(S)).';
+
+    % ---- 2. Prepare warm-start for inner CP ----
+    if outer == 1
+        y0 = [];  Q0 = [];  c0 = [];
+    else
+        % Pad previous y with zeros for new VOPs
+        y0 = zeros(numel(S),1);
+        y0(1:numel(y_prev)) = y_prev;   % old S is a prefix of new S
+        % Extend previous cuts to new columns: Q0(:, new_cols) = x_i' A_w x_i
+        % We need the eigenvectors X from previous cuts. Store them in out_core.X
+        % For simplicity, recompute Q0 for all cuts on the new S using stored X
+        if ~isempty(Q_prev) && isfield(out_core,'X') && ~isempty(out_core.X)
+            X_old = out_core.X;   % cell array of eigenvectors from previous cuts
+            n_cuts = numel(X_old);
+            Q0 = zeros(n_cuts, numel(S));
+            for j = 1:n_cuts
+                xj = X_old{j};
+                q_row = real(pagemtimes(pagemtimes(xj', A3(:,:,S)), xj));
+                Q0(j,:) = q_row(:).';
+            end
+            c0 = c_prev;   % c does not depend on S
+        else
+            Q0 = []; c0 = [];
+        end
+    end
+
+    % ---- 3. Call inner CP with warm-start ----
+    [inner_dec, y_sub, out_core] = lmax_cp_core(Sv, B_sub, tol, maxit, maxrows, y0, Q0, c0);
+
+    % Save for next outer iteration
+    y_prev = y_sub;
+    Q_prev = out_core.Q;   % store final cuts (will be extended next time)
+    c_prev = out_core.c;
 
     % Full-length y (zeros outside S)
     y = zeros(m,1);
     y(S) = y_sub;
 
-    % ---- 2. Dominated by subset? (G <= 0 on subset => full optimum <= 0) ----
+    % ---- 4. Dominated by subset? (G <= 0 on subset => full optimum <= 0) ----
     if inner_dec == -1
         decision = -1;
         out = out_core;  out.S = S;  out.outer = outer;
         return;
     end
 
-    % ---- 3. Top eigenvector of the residual M = Sv - sum_{w in S} y_w A_w ----
+    % ---- 5. Top eigenvector of the residual M = Sv - sum_{w in S} y_w A_w ----
     Ay = reshape(y_sub.' * B_sub, Nc, Nc);
-    M  = Sv - Ay;  M = (M+M')/2;
+M  = Sv - Ay;  M = (M+M')/2;
     [U,E] = eig(M);
     [~,idx] = max(real(diag(E)));
     x = U(:,idx);
 
-    % ---- 4. Evaluate q_w = x'A_w x for ALL VOPs (one pagemtimes call) ----
+    % ---- 6. Evaluate q_w = x'A_w x for ALL VOPs (one pagemtimes call) ----
     q_all = real(pagemtimes(pagemtimes(x', A3), x));
     q_all = q_all(:);                         % m x 1
 
@@ -55,14 +93,14 @@ for outer = 1:max_outer
 
     % Lower bound on the FULL problem:  G_lb = x'Sv x - max_w q_w
     G_lb = out_core.G + avg_S - q_max;        % = x'Sv x - q_max
-    % ---- 5. Certified not dominated? ----
+    % ---- 7. Certified not dominated? ----
     if G_lb > 0
         decision = 10;
         out = out_core;  out.S = S;  out.outer = outer;  out.G_lb = G_lb;
         return;
-    end
+end
 
-    % ---- 6. Select VOPs to add: q_w significantly above current average ----
+    % ---- 8. Select VOPs to add: q_w significantly above current average ----
     threshold = avg_S + tol_vop*max(1,abs(out_core.G));
     candidates = find(q_all > threshold);
     candidates = setdiff(candidates, S);
@@ -72,7 +110,7 @@ for outer = 1:max_outer
         decision = 5;
         out = out_core;  out.S = S;  out.outer = outer;  out.G_lb = G_lb;
         return;
-    end
+end
 
     % Add the best candidates (cap to keep the LP small)
     [~, order] = sort(q_all(candidates), 'descend');
@@ -85,7 +123,7 @@ out = out_core;  out.S = S;  out.outer = max_outer;
 end
 
 % =========================================================================
-function [decision, y, out] = lmax_cp_core(Sv, B, tol, maxit, maxrows)
+function [decision, y, out] = lmax_cp_core(Sv, B, tol, maxit, maxrows, y0, Q0, c0)
 % Core cutting-plane solver on subset B (|S| x Nc^2).
 % Returns decision = -1 if G <= 0 (dominated), otherwise 0.
 % Always computes G at the final y before any early exit.
@@ -93,8 +131,20 @@ m = size(B,1);
 Nc = size(Sv,1);
 ncut = 4;
 
-y = ones(m,1)/m;
-[Q, c, ~] = cuts(y, Sv, B, ncut);
+% Warm-start y
+if nargin >= 6 && ~isempty(y0)
+    y = y0(:);
+    y = y / sum(y);   % ensure simplex
+else
+    y = ones(m,1)/m;
+end
+
+% Warm-start cuts
+if nargin >= 7 && ~isempty(Q0) && ~isempty(c0)
+    Q = Q0;  c = c0;
+else
+    [Q, c, ~] = cuts(y, Sv, B, ncut);
+end
 
 f   = [zeros(m,1); 1];
 Aeq = [ones(1,m), 0];
@@ -109,22 +159,16 @@ for k = 1:maxit
     if isempty(z), break; end
     y = z(1:m);  LP = z(end);
 
-    % ALWAYS compute G at the current y before any early exit
     [Qn, cn, ~, G] = cuts(y, Sv, B, ncut);
 
-    % Early break: G <= 0 on subset => full problem dominated
     if G <= 0
         decision = -1;
         break;
     end
-
-    % Early break: subset LP > 0 (subset optimum positive).
-    % We already have G, so we can safely exit the inner loop.
     if LP > 0
         break;
     end
 
-    % Add new cuts and prune
     Q = [Q; Qn];
     c = [c; cn];
 
@@ -139,8 +183,8 @@ for k = 1:maxit
     end
 end
 out.LP = LP;  out.gap = G - LP;  out.y = y;  out.G = G;
+out.Q = Q;  out.c = c;  out.X = [];  % X not stored here; you may want to store it for warm-start
 end
-
 % =========================================================================
 function [Q, c, X, G] = cuts(y, Sv, B, ncut)
 [~, Nc2] = size(B);
@@ -162,6 +206,4 @@ for j = 1:n
 end
 Q = real(B * V).';
 end
-
-
 

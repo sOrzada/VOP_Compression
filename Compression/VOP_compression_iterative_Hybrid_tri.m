@@ -476,8 +476,8 @@ while (num_vops<max_num_VOPs) && (iteration_step<=max_iter)
                 [R,~] = run_lmax_diff_fw(double(reformat_tri(matrices(:,I_eigen(1:block_size_current)),y)), double(V_sub_square), true);
                 R=R+1; %need to shift the value to conform with rco.
             elseif strcmp(algorithm,'lmax_diff_cp')
-                [R,~] = run_lmax_diff_cp(double(reformat_tri(matrices(:,I_eigen(1:block_size_current)),y)), double(V_sub_square), true);
-                %R = run_lmax_cp_iter(double(reformat_tri(matrices(:,I_eigen(1:block_size_current)),y)), double(V_sub_square));
+                %[R,~] = run_lmax_diff_cp(double(reformat_tri(matrices(:,I_eigen(1:block_size_current)),y)), double(V_sub_square), true);
+                R = run_lmax_cp_iter(double(reformat_tri(matrices(:,I_eigen(1:block_size_current)),y)), double(V_sub_square));
                 R=R+1; %need to shift the value to conform with rco.
             else
                 [R, X_temp] = rQstar(double(reformat_tri(matrices(:,I_eigen(1:block_size_current))/SAR_wc,y)), double(V_sub_square/SAR_wc), true, X(:,I_eigen(1:block_size_current)));
@@ -511,8 +511,8 @@ while (num_vops<max_num_VOPs) && (iteration_step<=max_iter)
                     [R,~] = run_lmax_diff_fw(double(reformat_tri(matrices(:,I_eigen(check2_Steps(a):check2_Steps(a+1))),y)), double(V_sub_square), true);
                     R=R+1; %need to shift the value to conform with rco.
                 elseif strcmp(algorithm,'lmax_diff_cp')
-                    [R,~] = run_lmax_diff_cp(double(reformat_tri(matrices(:,I_eigen(check2_Steps(a):check2_Steps(a+1))),y)), double(V_sub_square), true);
-                    %R = run_lmax_cp_iter(double(reformat_tri(matrices(:,I_eigen(check2_Steps(a):check2_Steps(a+1))),y)), double(V_sub_square));
+                    %[R,~] = run_lmax_diff_cp(double(reformat_tri(matrices(:,I_eigen(check2_Steps(a):check2_Steps(a+1))),y)), double(V_sub_square), true);
+                    R = run_lmax_cp_iter(double(reformat_tri(matrices(:,I_eigen(check2_Steps(a):check2_Steps(a+1))),y)), double(V_sub_square));
                     R=R+1; %need to shift the value to conform with rco.
                 else
                     [R, X_temp] = rQstar(double(reformat_tri(matrices(:,I_eigen(check2_Steps(a):check2_Steps(a+1)))/SAR_wc,y)), double(V_sub_square/SAR_wc), true, X(:,I_eigen(check2_Steps(a):check2_Steps(a+1))));

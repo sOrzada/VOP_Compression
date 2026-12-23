@@ -18,7 +18,7 @@ divider_Step = (0.5)^(1/3);  % After each iteration, the overestimation is multi
 
 % Example for options:
 options=[];
-options.name_save='Test_CP_full';
+options.name_save='Test';
 options.max_number_VOPs=500;
 options.max_iter=30;
 options.algorithm = 'lmax_diff_cp'; %'lmax_diff_cp' uses Kelley's cutting-plane method on Lee's criterion, fast and globally optimal. Use 'fmincon' for legacy solver. Use "FW" for Frank-Wolfe solver on Vincents Criterion.

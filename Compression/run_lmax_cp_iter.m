@@ -7,9 +7,9 @@ function R = run_lmax_cp_iter(matrices, V_sub)
 Nmat = size(matrices,3);
 R = zeros(Nmat,1);
 
-for a = 1:Nmat
+parfor a = 1:Nmat
     [decision, ~, ~] = lmax_diff_cp_prune_active( ...
-        matrices(:,:,a), V_sub, 1e-9, 300, 400, 1e-4, 20, 100);
+        matrices(:,:,a), V_sub, 1e-6, 300, 200, 1e-4, 20, 100);
     if decision == -1
         R(a) = 0;          % dominated  (maps to "below 1" like run_rco_fw_iter)
     else
