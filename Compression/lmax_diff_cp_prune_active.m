@@ -16,6 +16,7 @@ if nargin<6 || isempty(tol_vop),  tol_vop=1e-4;end
 if nargin<7 || isempty(init_size),init_size=20;end
 if nargin<8 || isempty(max_outer),max_outer=100;end
 
+max_candidates = 10; %Maximum number of candidate VOPs added to subset in each iteration.
 Nc = size(Sv,1);
 m  = size(A3,3);
 Sv = (Sv+Sv')/2;
@@ -114,7 +115,7 @@ end
 
     % Add the best candidates (cap to keep the LP small)
     [~, order] = sort(q_all(candidates), 'descend');
-    n_add = min(numel(candidates), 200);
+    n_add = min(numel(candidates), max_candidates);
     S = [S; candidates(order(1:n_add))];   % <-- vertical concatenation
 end
 
