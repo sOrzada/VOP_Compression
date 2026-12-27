@@ -23,7 +23,8 @@ parfor a=1:Nmat %This parfor loop can be run in threaded environment
         SAR_full = real(pagemtimes(pagemtimes(x',V_sub),x));
         SAR_red = real(pagemtimes(pagemtimes(x',VOP_temp),x));
         SAR_higher = (SAR_full)/max(SAR_red)-1;
-        if max(SAR_higher) < tol_SAR % We achieved convergence of the result with the reduced set.
+        SAR_single = real(x'*matrices(:,:,a)*x);
+        if max(SAR_higher) < tol_SAR || SAR_single > SAR_full % We achieved convergence of the result with the reduced set.
             break
         end
         pos_to_add = (SAR_full)/max(SAR_red)-1>=tol_SAR; %Boolean array for SAR matrices that have to be added to set.
