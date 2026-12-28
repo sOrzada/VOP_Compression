@@ -33,7 +33,8 @@ if m > numel(S)
     q = q(:);
     q(S) = -inf;                                  % never select the initial VOPs twice
     [~,ord] = sort(q, 'descend');
-    S = unique([S; ord(1:min(10, m-numel(S)))]);
+    S = unique([S; ord(1:min(Sv_init_candidates, m-numel(S)))]);
+
 end
 S = S(:);
 
@@ -48,16 +49,12 @@ for outer = 1:max_outer
 
     % ---- 2. Prepare warm-start for inner CP ----
     if outer == 1
-        y0 = [];  Q0 = [];  c0 = [];
+        y0 = [];  Q0 = [];  c0 = [];  X0 = [];
     else
-        % Pad previous y with zeros for new VOPs
         y0 = zeros(numel(S),1);
-        y0(1:numel(y_prev)) = y_prev;   % old S is a prefix of new S
-        % Extend previous cuts to new columns: Q0(:, new_cols) = x_i' A_w x_i
-        % We need the eigenvectors X from previous cuts. Store them in out_core.X
-        % For simplicity, recompute Q0 for all cuts on the new S using stored X
+        y0(1:numel(y_prev)) = y_prev;
         if ~isempty(Q_prev) && isfield(out_core,'X') && ~isempty(out_core.X)
-            X_old = out_core.X;   % cell array of eigenvectors from previous cuts
+            X_old = out_core.X;
             n_cuts = numel(X_old);
             Q0 = zeros(n_cuts, numel(S));
             for j = 1:n_cuts
@@ -65,14 +62,15 @@ for outer = 1:max_outer
                 q_row = real(pagemtimes(pagemtimes(xj', A3(:,:,S)), xj));
                 Q0(j,:) = q_row(:).';
             end
-            c0 = c_prev;   % c does not depend on S
+            c0 = c_prev;
+            X0 = X_old;                 % <-- pass eigenvectors to inner solver
         else
-            Q0 = []; c0 = [];
+            Q0 = []; c0 = []; X0 = [];
         end
     end
 
     % ---- 3. Call inner CP with warm-start ----
-    [inner_dec, y_sub, out_core] = lmax_cp_core(Sv, B_sub, tol, maxit, maxrows, y0, Q0, c0);
+    [inner_dec, y_sub, out_core] = lmax_cp_core(Sv, B_sub, tol, maxit, maxrows, y0, Q0, c0, X0);
 
     % Save for next outer iteration
     y_prev = y_sub;
@@ -132,11 +130,11 @@ end
 end
 
 decision = 5;   % max_outer reached
-out = out_core;  out.S = S;  out.outer = max_outer;
+out = out_core;  out.S = S;  out.outer = max_outer; out.X = [];
 end
 
 % =========================================================================
-function [decision, y, out] = lmax_cp_core(Sv, B, tol, maxit, maxrows, y0, Q0, c0)
+function [decision, y, out] = lmax_cp_core(Sv, B, tol, maxit, maxrows, y0, Q0, c0, X0)
 % Core cutting-plane solver on subset B (|S| x Nc^2).
 % Returns decision = -1 if G <= 0 (dominated), otherwise 0.
 % Always computes G at the final y before any early exit.
@@ -147,7 +145,7 @@ ncut = 4;
 % Warm-start y
 if nargin >= 6 && ~isempty(y0)
     y = y0(:);
-    y = y / sum(y);   % ensure simplex
+    y = y / sum(y);
 else
     y = ones(m,1)/m;
 end
@@ -155,8 +153,13 @@ end
 % Warm-start cuts
 if nargin >= 7 && ~isempty(Q0) && ~isempty(c0)
     Q = Q0;  c = c0;
+    if nargin >= 9 && ~isempty(X0)
+        X = X0;                 % <-- use provided eigenvectors (never empty)
+    else
+        X = cell(numel(c0), 1); % fallback, should not happen
+    end
 else
-    [Q, c, ~] = cuts(y, Sv, B, ncut);
+    [Q, c, X] = cuts(y, Sv, B, ncut);
 end
 
 f   = [zeros(m,1); 1];
@@ -172,7 +175,7 @@ for k = 1:maxit
     if isempty(z), break; end
     y = z(1:m);  LP = z(end);
 
-    [Qn, cn, ~, G] = cuts(y, Sv, B, ncut);
+    [Qn, cn, Xn, G] = cuts(y, Sv, B, ncut);
 
     if G <= 0
         decision = -1;
@@ -184,11 +187,13 @@ for k = 1:maxit
 
     Q = [Q; Qn];
     c = [c; cn];
+    X = [X; Xn];                % <-- append new eigenvectors
 
     if size(Q,1) > maxrows
         act = (Q*y + LP - c) <= 1e-6*max(1,abs(LP));
         act(end-numel(cn)+1:end) = true;
         Q = Q(act,:);  c = c(act);
+        X = X(act);             % <-- prune X together with Q and c
     end
 
     if G - LP <= tol*max(1,abs(G))
@@ -196,7 +201,7 @@ for k = 1:maxit
     end
 end
 out.LP = LP;  out.gap = G - LP;  out.y = y;  out.G = G;
-out.Q = Q;  out.c = c;  out.X = [];  %Fixed for warm-start
+out.Q = Q;  out.c = c;  out.X = X;
 end
 % =========================================================================
 function [Q, c, X, G] = cuts(y, Sv, B, ncut)
