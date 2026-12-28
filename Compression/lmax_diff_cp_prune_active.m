@@ -196,7 +196,7 @@ for k = 1:maxit
     end
 end
 out.LP = LP;  out.gap = G - LP;  out.y = y;  out.G = G;
-out.Q = Q;  out.c = c;  out.X = X;  %Fixed for warm-start
+out.Q = Q;  out.c = c;  out.X = [];  %Fixed for warm-start
 end
 % =========================================================================
 function [Q, c, X, G] = cuts(y, Sv, B, ncut)
