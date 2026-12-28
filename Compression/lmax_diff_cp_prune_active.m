@@ -17,13 +17,25 @@ if nargin<7 || isempty(init_size),init_size=20;end
 if nargin<8 || isempty(max_outer),max_outer=100;end
 
 max_candidates = 10; %Maximum number of candidate VOPs added to subset in each iteration.
+Sv_init_candidates = 10; %Maximum number of candidates add in first step, using top eigenvector of Sv.
 Nc = size(Sv,1);
 m  = size(A3,3);
 Sv = (Sv+Sv')/2;
 A3 = (A3 + permute(conj(A3),[2 1 3]))/2;   % Hermitian part, as in original
 
-% Start with a small subset (first init_size VOPs, or random if you prefer)
-S = (1:min(init_size, m)).';          % <-- column vector
+% Start with the dominant VOPs, then add the 10 best VOPs for the top eigenvector of Sv
+S = (1:min(init_size, m)).';
+if m > numel(S)
+    [U,E] = eig(Sv);
+    [~,i] = max(real(diag(E)));
+    x = U(:,i);
+    q = real(pagemtimes(pagemtimes(x', A3), x));
+    q = q(:);
+    q(S) = -inf;                                  % never select the initial VOPs twice
+    [~,ord] = sort(q, 'descend');
+    S = unique([S; ord(1:min(10, m-numel(S)))]);
+end
+S = S(:);
 
 % Initialize warm-start variables (empty on first outer iteration)
 y_prev = [];
@@ -184,7 +196,7 @@ for k = 1:maxit
     end
 end
 out.LP = LP;  out.gap = G - LP;  out.y = y;  out.G = G;
-out.Q = Q;  out.c = c;  out.X = [];  % X not stored here; you may want to store it for warm-start
+out.Q = Q;  out.c = c;  out.X = X;  %Fixed for warm-start
 end
 % =========================================================================
 function [Q, c, X, G] = cuts(y, Sv, B, ncut)
